@@ -1,41 +1,51 @@
-// server.js — Entry point ของแอปพลิเคชัน
-
 const express = require('express');
 const path = require('path');
 
 const app = express();
-
-// อ่าน PORT จาก environment variable หรือใช้ 3000 เป็นค่าเริ่มต้น
 const PORT = process.env.PORT || 3000;
 
-// Middleware: แปลง JSON body ที่รับเข้ามาให้เป็น JavaScript object
+// ===== Middleware =====
 app.use(express.json());
-
-// Middleware: serve static files (HTML, CSS, JS) จากโฟลเดอร์ /public
 app.use(express.static(path.join(__dirname, 'public')));
 
-// เก็บ todos ไว้ใน memory (ไม่มี database)
+// ===== In-memory store =====
 let todos = [];
 let nextId = 1;
 
-// GET /api/todos — ดึง todo ทั้งหมด
-app.get('/api/todos', (req, res) => {
+// ===== Helper =====
+
+/** หา todo ด้วย id — คืน { todo, index } หรือ null */
+function findById(id) {
+  const index = todos.findIndex((t) => t.id === id);
+  if (index === -1) return null;
+  return { todo: todos[index], index };
+}
+
+/** แปลง :id param เป็น integer — คืน NaN ถ้าไม่ใช่ตัวเลข */
+function parseId(param) {
+  return parseInt(param, 10);
+}
+
+// ===== Routes =====
+
+// GET /api/todos — ดึงรายการทั้งหมด
+app.get('/api/todos', (_req, res) => {
   res.json(todos);
 });
 
 // POST /api/todos — เพิ่ม todo ใหม่
+// body: { text: string }
 app.post('/api/todos', (req, res) => {
-  const { text } = req.body;
+  const { text } = req.body ?? {};
 
-  // ตรวจสอบว่ามี text หรือไม่
-  if (!text || text.trim() === '') {
-    return res.status(400).json({ error: 'Todo text is required' });
+  if (typeof text !== 'string' || text.trim() === '') {
+    return res.status(400).json({ error: 'text is required and must be a non-empty string' });
   }
 
   const todo = {
     id: nextId++,
     text: text.trim(),
-    completed: false,
+    done: false,
     createdAt: new Date().toISOString(),
   };
 
@@ -43,33 +53,52 @@ app.post('/api/todos', (req, res) => {
   res.status(201).json(todo);
 });
 
-// PATCH /api/todos/:id — toggle สถานะ completed
-app.patch('/api/todos/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const todo = todos.find((t) => t.id === id);
+// PUT /api/todos/:id — toggle done/undone
+app.put('/api/todos/:id', (req, res) => {
+  const id = parseId(req.params.id);
 
-  if (!todo) {
-    return res.status(404).json({ error: 'Todo not found' });
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'id must be a number' });
   }
 
-  todo.completed = !todo.completed;
-  res.json(todo);
+  const found = findById(id);
+  if (!found) {
+    return res.status(404).json({ error: `Todo with id ${id} not found` });
+  }
+
+  found.todo.done = !found.todo.done;
+  res.json(found.todo);
 });
 
 // DELETE /api/todos/:id — ลบ todo
 app.delete('/api/todos/:id', (req, res) => {
-  const id = parseInt(req.params.id);
-  const index = todos.findIndex((t) => t.id === id);
+  const id = parseId(req.params.id);
 
-  if (index === -1) {
-    return res.status(404).json({ error: 'Todo not found' });
+  if (isNaN(id)) {
+    return res.status(400).json({ error: 'id must be a number' });
   }
 
-  todos.splice(index, 1);
-  res.status(204).send();
+  const found = findById(id);
+  if (!found) {
+    return res.status(404).json({ error: `Todo with id ${id} not found` });
+  }
+
+  todos.splice(found.index, 1);
+  res.status(200).json({ message: `Todo ${id} deleted` });
 });
 
-// เริ่มต้น server
+// ===== 404 handler สำหรับ route ที่ไม่มีอยู่ =====
+app.use((req, res) => {
+  res.status(404).json({ error: `Route ${req.method} ${req.path} not found` });
+});
+
+// ===== Global error handler =====
+app.use((err, _req, res, _next) => {
+  console.error(err.stack);
+  res.status(500).json({ error: 'Internal server error' });
+});
+
+// ===== Start =====
 app.listen(PORT, () => {
   console.log(`Server running at http://localhost:${PORT}`);
 });

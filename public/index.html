@@ -4,87 +4,218 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>My Todo List</title>
-    <!-- Tailwind CSS via CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
     <script>
-      // เปิดใช้ dark mode แบบ class-based
-      tailwind.config = { darkMode: 'class' };
+      tailwind.config = {
+        darkMode: 'class',
+        theme: {
+          extend: {
+            colors: {
+              primary: '#465FFF',
+              brand:   { 25: '#f0f3ff', 100: '#dce3ff', 500: '#465FFF', 600: '#3a52e0' },
+              dark:    { 800: '#1C2434', 700: '#24303F', 600: '#2D3748', 500: '#374151' },
+            },
+          },
+        },
+      };
     </script>
     <style>
-      /* Animation สำหรับ todo item ที่เพิ่งเพิ่มเข้ามา */
+      @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+      * { font-family: 'Inter', sans-serif; }
+
       @keyframes slideIn {
-        from { opacity: 0; transform: translateY(-8px); }
+        from { opacity: 0; transform: translateY(-6px); }
         to   { opacity: 1; transform: translateY(0); }
       }
-      .todo-item { animation: slideIn 0.2s ease; }
+      .todo-item { animation: slideIn 0.18s ease; }
+      .todo-item.done .todo-text { text-decoration: line-through; }
 
-      /* Line-through เมื่อ completed */
-      .todo-item.completed .todo-text {
-        text-decoration: line-through;
-      }
+      /* Scrollbar */
+      ::-webkit-scrollbar { width: 4px; }
+      ::-webkit-scrollbar-track { background: transparent; }
+      ::-webkit-scrollbar-thumb { background: #374151; border-radius: 9999px; }
     </style>
   </head>
 
-  <body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-start justify-center px-4 py-16">
+  <body class="bg-dark-800 text-gray-300 min-h-screen flex">
 
-    <div class="w-full max-w-md">
+    <!-- ===== Sidebar ===== -->
+    <aside class="hidden lg:flex flex-col w-64 min-h-screen bg-dark-700 border-r border-dark-500 fixed left-0 top-0 z-40">
 
-      <!-- ===== Header ===== -->
-      <div class="mb-8 text-center">
-        <h1 class="text-4xl font-bold tracking-tight text-white">My Todo List</h1>
-        <p class="mt-1 text-zinc-500 text-sm">อยู่กับปัจจุบัน ทำทีละอย่าง</p>
-      </div>
-
-      <!-- ===== Input Form ===== -->
-      <div class="flex gap-2 mb-6">
-        <input
-          id="todo-input"
-          type="text"
-          placeholder="เพิ่มรายการใหม่..."
-          autocomplete="off"
-          class="flex-1 bg-zinc-900 border border-zinc-700 text-zinc-100 placeholder-zinc-600
-                 rounded-lg px-4 py-2.5 text-sm outline-none
-                 focus:border-violet-500 focus:ring-1 focus:ring-violet-500
-                 transition-colors"
-        />
-        <button
-          id="add-btn"
-          class="bg-violet-600 hover:bg-violet-500 active:scale-95
-                 text-white font-semibold text-sm rounded-lg px-5 py-2.5
-                 transition-all duration-150 cursor-pointer"
-        >
-          + เพิ่ม
-        </button>
-      </div>
-
-      <!-- ===== Todo Card ===== -->
-      <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
-
-        <!-- Filter Tabs -->
-        <div class="flex border-b border-zinc-800">
-          <button class="filter-btn flex-1 py-2.5 text-xs font-medium text-violet-400 border-b-2 border-violet-500 transition-colors" data-filter="all">ทั้งหมด</button>
-          <button class="filter-btn flex-1 py-2.5 text-xs font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-colors" data-filter="active">ค้างอยู่</button>
-          <button class="filter-btn flex-1 py-2.5 text-xs font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-colors" data-filter="completed">เสร็จแล้ว</button>
+      <!-- Logo -->
+      <div class="flex items-center gap-3 px-6 py-5 border-b border-dark-500">
+        <div class="w-8 h-8 rounded-lg bg-primary flex items-center justify-center">
+          <svg class="w-4 h-4 text-white" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/>
+          </svg>
         </div>
+        <span class="text-white font-semibold text-base tracking-tight">TodoAdmin</span>
+      </div>
 
-        <!-- Todo List -->
-        <ul id="todo-list" class="divide-y divide-zinc-800/60 min-h-[120px]"></ul>
+      <!-- Nav -->
+      <nav class="flex-1 px-4 py-5 space-y-1">
+        <p class="text-xs font-medium text-gray-500 uppercase tracking-widest px-3 mb-3">Main Menu</p>
 
-        <!-- Footer Counter -->
-        <div class="px-4 py-3 border-t border-zinc-800 flex items-center justify-between">
-          <span id="footer" class="text-xs text-zinc-500"></span>
-          <button
-            id="clear-completed-btn"
-            class="text-xs text-zinc-600 hover:text-red-400 transition-colors hidden"
-          >
-            ล้างรายการที่เสร็จแล้ว
+        <!-- Active item -->
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg bg-brand-25/10 text-primary font-medium text-sm">
+          <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/>
+          </svg>
+          My Tasks
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-dark-600 hover:text-gray-200 text-sm transition-colors">
+          <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"/>
+          </svg>
+          Dashboard
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-dark-600 hover:text-gray-200 text-sm transition-colors">
+          <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+          Calendar
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-dark-600 hover:text-gray-200 text-sm transition-colors">
+          <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
+          </svg>
+          Analytics
+        </a>
+
+        <a href="#" class="flex items-center gap-3 px-3 py-2.5 rounded-lg text-gray-400 hover:bg-dark-600 hover:text-gray-200 text-sm transition-colors">
+          <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+          </svg>
+          Settings
+        </a>
+      </nav>
+
+      <!-- User Profile -->
+      <div class="px-4 py-4 border-t border-dark-500">
+        <div class="flex items-center gap-3 px-3 py-2.5 rounded-lg hover:bg-dark-600 cursor-pointer transition-colors">
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold flex-shrink-0">U</div>
+          <div class="flex-1 min-w-0">
+            <p class="text-sm font-medium text-gray-200 truncate">User</p>
+            <p class="text-xs text-gray-500 truncate">user@example.com</p>
+          </div>
+          <svg class="w-4 h-4 text-gray-500 flex-shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 9l4-4 4 4m0 6l-4 4-4-4"/>
+          </svg>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ===== Main Content ===== -->
+    <div class="flex-1 lg:ml-64 flex flex-col min-h-screen">
+
+      <!-- Top Bar -->
+      <header class="sticky top-0 z-30 bg-dark-700/80 backdrop-blur border-b border-dark-500 px-6 py-4 flex items-center justify-between">
+        <div>
+          <h1 class="text-lg font-semibold text-white">My Todo List</h1>
+          <p class="text-xs text-gray-500 mt-0.5">จัดการงานของคุณได้ในที่เดียว</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <!-- Notification bell -->
+          <button class="w-9 h-9 flex items-center justify-center rounded-lg bg-dark-600 hover:bg-dark-500 text-gray-400 hover:text-gray-200 transition-colors">
+            <svg class="w-4.5 h-4.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+            </svg>
           </button>
+          <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white text-xs font-bold">U</div>
+        </div>
+      </header>
+
+      <!-- Page Body -->
+      <main class="flex-1 p-6">
+
+        <!-- Stat Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+          <div class="bg-dark-700 rounded-xl border border-dark-500 p-4">
+            <p class="text-xs text-gray-500 mb-1">ทั้งหมด</p>
+            <p id="stat-total" class="text-2xl font-bold text-white">0</p>
+          </div>
+          <div class="bg-dark-700 rounded-xl border border-dark-500 p-4">
+            <p class="text-xs text-gray-500 mb-1">ค้างอยู่</p>
+            <p id="stat-active" class="text-2xl font-bold text-amber-400">0</p>
+          </div>
+          <div class="bg-dark-700 rounded-xl border border-dark-500 p-4">
+            <p class="text-xs text-gray-500 mb-1">เสร็จแล้ว</p>
+            <p id="stat-done" class="text-2xl font-bold text-emerald-400">0</p>
+          </div>
+          <div class="bg-dark-700 rounded-xl border border-dark-500 p-4">
+            <p class="text-xs text-gray-500 mb-1">Progress</p>
+            <div class="flex items-center gap-2 mt-1.5">
+              <div class="flex-1 h-2 bg-dark-500 rounded-full overflow-hidden">
+                <div id="stat-bar" class="h-full bg-primary rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+              <span id="stat-pct" class="text-xs text-gray-400 w-7 text-right">0%</span>
+            </div>
+          </div>
         </div>
 
-      </div>
+        <!-- Todo Card -->
+        <div class="bg-dark-700 rounded-2xl border border-dark-500 overflow-hidden">
+
+          <!-- Card Header + Input -->
+          <div class="px-6 py-5 border-b border-dark-500">
+            <div class="flex items-center justify-between mb-4">
+              <h2 class="text-sm font-semibold text-white">Task List</h2>
+              <span id="badge-count" class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-primary/20 text-primary">0 tasks</span>
+            </div>
+
+            <!-- Input Row -->
+            <div class="flex gap-2">
+              <input
+                id="todo-input"
+                type="text"
+                placeholder="เพิ่ม task ใหม่..."
+                autocomplete="off"
+                class="flex-1 bg-dark-600 border border-dark-500 text-gray-200 placeholder-gray-600
+                       rounded-lg px-4 py-2.5 text-sm outline-none
+                       focus:border-primary focus:ring-1 focus:ring-primary/30
+                       transition-colors"
+              />
+              <button
+                id="add-btn"
+                class="flex items-center gap-1.5 bg-primary hover:bg-brand-600 active:scale-95
+                       text-white text-sm font-medium rounded-lg px-4 py-2.5
+                       transition-all duration-150 whitespace-nowrap"
+              >
+                <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/>
+                </svg>
+                Add Task
+              </button>
+            </div>
+          </div>
+
+          <!-- Filter Tabs -->
+          <div class="flex border-b border-dark-500 px-6">
+            <button class="filter-btn py-3 px-1 mr-5 text-xs font-medium text-primary border-b-2 border-primary transition-colors" data-filter="all">All</button>
+            <button class="filter-btn py-3 px-1 mr-5 text-xs font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-300 transition-colors" data-filter="active">Active</button>
+            <button class="filter-btn py-3 px-1 text-xs font-medium text-gray-500 border-b-2 border-transparent hover:text-gray-300 transition-colors" data-filter="completed">Completed</button>
+          </div>
+
+          <!-- Todo List Table -->
+          <div class="divide-y divide-dark-500/60">
+            <ul id="todo-list" class="min-h-32"></ul>
+          </div>
+
+          <!-- Card Footer -->
+          <div class="px-6 py-3 border-t border-dark-500 flex items-center justify-between bg-dark-800/40">
+            <span id="footer" class="text-xs text-gray-500"></span>
+            <button id="clear-completed-btn" class="hidden text-xs text-gray-600 hover:text-red-400 transition-colors">
+              ล้างรายการที่เสร็จแล้ว
+            </button>
+          </div>
+
+        </div>
+      </main>
     </div>
 
-    <!-- Client-side JavaScript -->
     <script src="app.js"></script>
   </body>
 </html>
