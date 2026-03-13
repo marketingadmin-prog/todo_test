@@ -1,213 +1,90 @@
 <!DOCTYPE html>
-<html lang="th">
+<html lang="th" class="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Todo List App</title>
+    <title>My Todo List</title>
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+      // เปิดใช้ dark mode แบบ class-based
+      tailwind.config = { darkMode: 'class' };
+    </script>
     <style>
-      /* ===== Reset & Base ===== */
-      * {
-        box-sizing: border-box;
-        margin: 0;
-        padding: 0;
-      }
-
-      body {
-        font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
-        background: #f0f2f5;
-        min-height: 100vh;
-        display: flex;
-        justify-content: center;
-        padding: 40px 16px;
-      }
-
-      /* ===== Container ===== */
-      .container {
-        background: #fff;
-        border-radius: 12px;
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.08);
-        padding: 32px;
-        width: 100%;
-        max-width: 520px;
-        height: fit-content;
-      }
-
-      h1 {
-        font-size: 1.8rem;
-        color: #1a1a2e;
-        margin-bottom: 24px;
-        text-align: center;
-      }
-
-      /* ===== Input Form ===== */
-      .input-group {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 24px;
-      }
-
-      #todo-input {
-        flex: 1;
-        padding: 10px 14px;
-        border: 2px solid #e0e0e0;
-        border-radius: 8px;
-        font-size: 1rem;
-        outline: none;
-        transition: border-color 0.2s;
-      }
-
-      #todo-input:focus {
-        border-color: #4f46e5;
-      }
-
-      #add-btn {
-        padding: 10px 20px;
-        background: #4f46e5;
-        color: #fff;
-        border: none;
-        border-radius: 8px;
-        font-size: 1rem;
-        cursor: pointer;
-        transition: background 0.2s;
-      }
-
-      #add-btn:hover {
-        background: #4338ca;
-      }
-
-      /* ===== Filter Buttons ===== */
-      .filters {
-        display: flex;
-        gap: 8px;
-        margin-bottom: 16px;
-      }
-
-      .filter-btn {
-        padding: 6px 14px;
-        border: 2px solid #e0e0e0;
-        border-radius: 20px;
-        background: #fff;
-        cursor: pointer;
-        font-size: 0.875rem;
-        color: #555;
-        transition: all 0.2s;
-      }
-
-      .filter-btn.active {
-        background: #4f46e5;
-        border-color: #4f46e5;
-        color: #fff;
-      }
-
-      /* ===== Todo List ===== */
-      #todo-list {
-        list-style: none;
-      }
-
-      .todo-item {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-        padding: 12px 0;
-        border-bottom: 1px solid #f0f0f0;
-        animation: fadeIn 0.2s ease;
-      }
-
-      @keyframes fadeIn {
-        from { opacity: 0; transform: translateY(-6px); }
+      /* Animation สำหรับ todo item ที่เพิ่งเพิ่มเข้ามา */
+      @keyframes slideIn {
+        from { opacity: 0; transform: translateY(-8px); }
         to   { opacity: 1; transform: translateY(0); }
       }
+      .todo-item { animation: slideIn 0.2s ease; }
 
-      .todo-item:last-child {
-        border-bottom: none;
-      }
-
-      /* Checkbox */
-      .todo-item input[type='checkbox'] {
-        width: 18px;
-        height: 18px;
-        accent-color: #4f46e5;
-        cursor: pointer;
-        flex-shrink: 0;
-      }
-
-      /* Todo text */
-      .todo-text {
-        flex: 1;
-        font-size: 1rem;
-        color: #333;
-        transition: color 0.2s;
-      }
-
+      /* Line-through เมื่อ completed */
       .todo-item.completed .todo-text {
         text-decoration: line-through;
-        color: #aaa;
-      }
-
-      /* Delete button */
-      .delete-btn {
-        background: none;
-        border: none;
-        color: #ccc;
-        font-size: 1.2rem;
-        cursor: pointer;
-        padding: 2px 6px;
-        border-radius: 4px;
-        transition: color 0.2s, background 0.2s;
-      }
-
-      .delete-btn:hover {
-        color: #ef4444;
-        background: #fef2f2;
-      }
-
-      /* ===== Empty State ===== */
-      .empty-state {
-        text-align: center;
-        color: #aaa;
-        padding: 32px 0;
-        font-size: 0.95rem;
-      }
-
-      /* ===== Footer Counter ===== */
-      .footer {
-        margin-top: 16px;
-        text-align: right;
-        font-size: 0.8rem;
-        color: #aaa;
       }
     </style>
   </head>
-  <body>
-    <div class="container">
-      <h1>📝 Todo List</h1>
 
-      <!-- ฟอร์มเพิ่ม todo ใหม่ -->
-      <div class="input-group">
+  <body class="bg-zinc-950 text-zinc-100 min-h-screen flex items-start justify-center px-4 py-16">
+
+    <div class="w-full max-w-md">
+
+      <!-- ===== Header ===== -->
+      <div class="mb-8 text-center">
+        <h1 class="text-4xl font-bold tracking-tight text-white">My Todo List</h1>
+        <p class="mt-1 text-zinc-500 text-sm">อยู่กับปัจจุบัน ทำทีละอย่าง</p>
+      </div>
+
+      <!-- ===== Input Form ===== -->
+      <div class="flex gap-2 mb-6">
         <input
           id="todo-input"
           type="text"
           placeholder="เพิ่มรายการใหม่..."
           autocomplete="off"
+          class="flex-1 bg-zinc-900 border border-zinc-700 text-zinc-100 placeholder-zinc-600
+                 rounded-lg px-4 py-2.5 text-sm outline-none
+                 focus:border-violet-500 focus:ring-1 focus:ring-violet-500
+                 transition-colors"
         />
-        <button id="add-btn">เพิ่ม</button>
+        <button
+          id="add-btn"
+          class="bg-violet-600 hover:bg-violet-500 active:scale-95
+                 text-white font-semibold text-sm rounded-lg px-5 py-2.5
+                 transition-all duration-150 cursor-pointer"
+        >
+          + เพิ่ม
+        </button>
       </div>
 
-      <!-- ปุ่ม filter -->
-      <div class="filters">
-        <button class="filter-btn active" data-filter="all">ทั้งหมด</button>
-        <button class="filter-btn" data-filter="active">ยังไม่เสร็จ</button>
-        <button class="filter-btn" data-filter="completed">เสร็จแล้ว</button>
+      <!-- ===== Todo Card ===== -->
+      <div class="bg-zinc-900 border border-zinc-800 rounded-xl overflow-hidden">
+
+        <!-- Filter Tabs -->
+        <div class="flex border-b border-zinc-800">
+          <button class="filter-btn flex-1 py-2.5 text-xs font-medium text-violet-400 border-b-2 border-violet-500 transition-colors" data-filter="all">ทั้งหมด</button>
+          <button class="filter-btn flex-1 py-2.5 text-xs font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-colors" data-filter="active">ค้างอยู่</button>
+          <button class="filter-btn flex-1 py-2.5 text-xs font-medium text-zinc-500 border-b-2 border-transparent hover:text-zinc-300 transition-colors" data-filter="completed">เสร็จแล้ว</button>
+        </div>
+
+        <!-- Todo List -->
+        <ul id="todo-list" class="divide-y divide-zinc-800/60 min-h-[120px]"></ul>
+
+        <!-- Footer Counter -->
+        <div class="px-4 py-3 border-t border-zinc-800 flex items-center justify-between">
+          <span id="footer" class="text-xs text-zinc-500"></span>
+          <button
+            id="clear-completed-btn"
+            class="text-xs text-zinc-600 hover:text-red-400 transition-colors hidden"
+          >
+            ล้างรายการที่เสร็จแล้ว
+          </button>
+        </div>
+
       </div>
-
-      <!-- รายการ todo -->
-      <ul id="todo-list"></ul>
-
-      <!-- แสดงจำนวนรายการที่เหลือ -->
-      <div class="footer" id="footer"></div>
     </div>
 
-    <!-- โหลด app.js หลังจาก DOM พร้อมแล้ว -->
+    <!-- Client-side JavaScript -->
     <script src="app.js"></script>
   </body>
 </html>
